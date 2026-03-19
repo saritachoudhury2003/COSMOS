@@ -1,38 +1,35 @@
+/**
+ * app/(auth)/sign-in/page.tsx  — updated with forgot password link
+ */
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { authClient } from "@/utils/auth-client";
-import { useRouter } from "next/navigation";
+import { useAuth } from "@/context/auth-context";
 import { LogIn } from "lucide-react";
 import Link from "next/link";
 
 const CosmosBackground = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d")!;
-    let animationFrameId: number;
+    const canvas = canvasRef.current; if (!canvas) return;
+    const ctx = canvas.getContext("2d")!; let raf: number;
     const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
-    window.addEventListener("resize", resize);
-    resize();
+    window.addEventListener("resize", resize); resize();
     const stars = Array.from({ length: 400 }, () => ({
       x: Math.random() * canvas.width, y: Math.random() * canvas.height,
       size: Math.random() * 1.5, speed: Math.random() * 0.05 + 0.01, opacity: Math.random(),
     }));
-    const animate = () => {
-      ctx.fillStyle = "#000000";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      stars.forEach((star) => {
-        ctx.fillStyle = `rgba(255, 255, 255, ${star.opacity})`;
-        ctx.beginPath(); ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2); ctx.fill();
-        star.y += star.speed;
-        if (star.y > canvas.height) star.y = 0;
+    const draw = () => {
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      stars.forEach(s => {
+        ctx.fillStyle = `rgba(255,255,255,${s.opacity})`; ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2); ctx.fill();
+        s.y += s.speed; if (s.y > canvas.height) s.y = 0;
       });
-      animationFrameId = requestAnimationFrame(animate);
+      raf = requestAnimationFrame(draw);
     };
-    animate();
-    return () => { cancelAnimationFrame(animationFrameId); window.removeEventListener("resize", resize); };
+    draw();
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); };
   }, []);
   return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-0" />;
 };
@@ -43,7 +40,6 @@ const GlowingMoon = () => (
     <div className="absolute inset-[100px] rounded-full bg-gradient-to-tr from-slate-900 via-slate-800 to-slate-400 shadow-[inset_-25px_25px_50px_rgba(255,255,255,0.1),0_0_40px_rgba(148,163,184,0.2)] border border-white/5" />
   </div>
 );
-
 const DigitalSun = () => (
   <div className="fixed -bottom-[150px] -left-[150px] w-[600px] h-[600px] z-10 pointer-events-none">
     <div className="absolute inset-0 rounded-full bg-orange-600/20 blur-[120px] animate-pulse" />
@@ -54,94 +50,84 @@ const DigitalSun = () => (
 const TikiGreeting = () => (
   <div className="absolute left-1/2 -translate-x-1/2 pointer-events-none" style={{ top: "-45px" }}>
     <style>{`
-      @keyframes tikiSequence { 0% { transform:translateY(60px);opacity:0; } 5% { transform:translateY(0);opacity:1; } 90% { transform:translateY(0);opacity:1; } 100% { transform:translateY(60px);opacity:0; } }
-      @keyframes bubbleOne { 0%,10% { opacity:0;transform:scale(0.5); } 15%,45% { opacity:1;transform:scale(1); } 50%,100% { opacity:0;transform:scale(0.5); } }
-      @keyframes bubbleTwo { 0%,55% { opacity:0;transform:scale(0.5); } 60%,85% { opacity:1;transform:scale(1); } 90%,100% { opacity:0;transform:scale(0.5); } }
-      @keyframes alienBlink { 0%,90%,100% { transform:scaleY(1); } 95% { transform:scaleY(0.1); } }
-      @keyframes shake { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-5px); } 75% { transform:translateX(5px); } }
-      .tiki-body { animation:tikiSequence 10s ease-in-out forwards; transform-origin:bottom center; }
-      .bubble-intro { animation:bubbleOne 10s ease-in-out forwards; transform-origin:bottom left; }
-      .bubble-welcome { animation:bubbleTwo 10s ease-in-out forwards; transform-origin:bottom left; }
-      .alien-eye { animation:alienBlink 3s ease-in-out infinite; transform-origin:center; }
-      .error-shake { animation:shake 0.2s ease-in-out 0s 2; }
+      @keyframes tikiSequence{0%{transform:translateY(60px);opacity:0}5%{transform:translateY(0);opacity:1}90%{transform:translateY(0);opacity:1}100%{transform:translateY(60px);opacity:0}}
+      @keyframes bubbleOne{0%,10%{opacity:0;transform:scale(.5)}15%,45%{opacity:1;transform:scale(1)}50%,100%{opacity:0;transform:scale(.5)}}
+      @keyframes bubbleTwo{0%,55%{opacity:0;transform:scale(.5)}60%,85%{opacity:1;transform:scale(1)}90%,100%{opacity:0;transform:scale(.5)}}
+      @keyframes alienBlink{0%,90%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+      @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+      .tiki-body{animation:tikiSequence 10s ease-in-out forwards;transform-origin:bottom center}
+      .bubble-intro{animation:bubbleOne 10s ease-in-out forwards;transform-origin:bottom left}
+      .bubble-welcome{animation:bubbleTwo 10s ease-in-out forwards;transform-origin:bottom left}
+      .alien-eye{animation:alienBlink 3s ease-in-out infinite;transform-origin:center}
+      .error-shake{animation:shake .2s ease-in-out 0s 2}
     `}</style>
     <div className="bubble-intro absolute -left-20 bottom-full mb-2 px-5 py-2 bg-black/60 backdrop-blur-md border border-white/10 rounded-full text-white font-black text-[10px] uppercase tracking-widest whitespace-nowrap shadow-2xl">
-      HI! MY NAME IS TIKI! 🛸
-      <div className="absolute left-12 -bottom-1 w-2 h-2 bg-black/60 border-r border-b border-white/10 rotate-45" />
+      HI! MY NAME IS TIKI! 🛸<div className="absolute left-12 -bottom-1 w-2 h-2 bg-black/60 border-r border-b border-white/10 rotate-45" />
     </div>
     <div className="bubble-welcome absolute -left-20 bottom-full mb-2 px-5 py-2 bg-black/60 backdrop-blur-md border border-white/10 rounded-full text-white font-black text-[10px] uppercase tracking-widest whitespace-nowrap shadow-2xl">
-      WELCOME TO COSMOS! ✨
-      <div className="absolute left-12 -bottom-1 w-2 h-2 bg-black/60 border-r border-b border-white/10 rotate-45" />
+      WELCOME BACK! ✨<div className="absolute left-12 -bottom-1 w-2 h-2 bg-black/60 border-r border-b border-white/10 rotate-45" />
     </div>
     <div className="tiki-body">
-      <svg width="32" height="32" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <ellipse cx="14" cy="18" rx="10" ry="9" fill="#4ADE80"/>
-        <path d="M9 10L11 13" stroke="#4ADE80" strokeWidth="2" strokeLinecap="round"/>
-        <path d="M19 10L17 13" stroke="#4ADE80" strokeWidth="2" strokeLinecap="round"/>
-        <circle cx="9" cy="9" r="2" fill="#4ADE80"/>
-        <circle cx="19" cy="9" r="2" fill="#4ADE80"/>
-        <circle cx="10" cy="17" r="3" fill="white"/>
-        <circle cx="18" cy="17" r="3" fill="white"/>
-        <circle cx="10" cy="17" r="1.5" fill="black" className="alien-eye"/>
-        <circle cx="18" cy="17" r="1.5" fill="black" className="alien-eye"/>
-        <path d="M12 21C13 22 15 22 16 21" stroke="black" strokeWidth="1.5" strokeLinecap="round"/>
-      </svg>
+      <svg width="32" height="32" viewBox="0 0 28 28" fill="none"><ellipse cx="14" cy="18" rx="10" ry="9" fill="#4ADE80"/><path d="M9 10L11 13" stroke="#4ADE80" strokeWidth="2" strokeLinecap="round"/><path d="M19 10L17 13" stroke="#4ADE80" strokeWidth="2" strokeLinecap="round"/><circle cx="9" cy="9" r="2" fill="#4ADE80"/><circle cx="19" cy="9" r="2" fill="#4ADE80"/><circle cx="10" cy="17" r="3" fill="white"/><circle cx="18" cy="17" r="3" fill="white"/><circle cx="10" cy="17" r="1.5" fill="black" className="alien-eye"/><circle cx="18" cy="17" r="1.5" fill="black" className="alien-eye"/><path d="M12 21C13 22 15 22 16 21" stroke="black" strokeWidth="1.5" strokeLinecap="round"/></svg>
     </div>
   </div>
 );
 
 export default function SignInPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const { signIn, signInWithGoogle } = useAuth();
+  const [email, setEmail]         = useState("");
+  const [password, setPassword]   = useState("");
+  const [error, setError]         = useState("");
   const [isShaking, setIsShaking] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [busy, setBusy]           = useState(false);
 
-  const triggerShake = (msg: string) => {
+  const shake = (msg: string) => {
     setError(msg); setIsShaking(true);
     setTimeout(() => setIsShaking(false), 500);
   };
 
-  const handleEmailSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    if (!email || !password) { triggerShake("Please fill out all terminal fields"); return; }
-    setLoading(true);
-    const { error } = await authClient.signIn.email({ email, password });
-    setLoading(false);
-    if (error) triggerShake(error.message ?? "Authentication failed");
-    else router.push("/");
-  };
-
-  const handleGoogleSignIn = async () => {
-    await authClient.signIn.social({ provider: "google" });
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault(); setError("");
+    if (!email || !password) { shake("Please fill out all terminal fields"); return; }
+    setBusy(true);
+    try { await signIn(email, password); }
+    catch (err: any) { shake(err.message ?? "Login failed"); }
+    finally { setBusy(false); }
   };
 
   return (
     <div className="h-screen bg-black flex items-center justify-center relative overflow-hidden font-sans">
-      <CosmosBackground />
-      <GlowingMoon />
-      <DigitalSun />
-      <div className={`z-20 w-full max-w-[400px] p-10 bg-black/40 border border-white/5 backdrop-blur-3xl rounded-[2.5rem] space-y-8 shadow-2xl relative transition-transform ${isShaking ? "error-shake" : ""}`}>
+      <CosmosBackground /><GlowingMoon /><DigitalSun />
+      <div className={`z-20 w-full max-w-[400px] p-10 bg-black/40 border border-white/5 backdrop-blur-3xl rounded-[2.5rem] space-y-6 shadow-2xl relative transition-transform ${isShaking ? "error-shake" : ""}`}>
         <TikiGreeting />
         <div className="text-center space-y-1 relative z-10">
           <h2 className="text-5xl font-black tracking-tighter uppercase text-white leading-none">COSMOS</h2>
           <p className="text-[10px] text-cyan-400/80 uppercase tracking-[0.4em] font-bold">Access Terminal</p>
         </div>
-        <form onSubmit={handleEmailSignIn} className="space-y-4 relative z-10" noValidate>
-          <input type="email" placeholder="EMAIL ADDRESS" value={email} onChange={(e) => setEmail(e.target.value)}
-            className={`w-full bg-white/5 border ${error && !email ? "border-red-500/40 shadow-[0_0_15px_rgba(239,68,68,0.1)]" : "border-white/10"} rounded-xl py-4 px-6 text-[10px] font-bold text-white placeholder:text-slate-600 focus:outline-none focus:border-cyan-500/50 uppercase tracking-widest transition-all`} />
-          <input type="password" placeholder="PASSWORD" value={password} onChange={(e) => setPassword(e.target.value)}
-            className={`w-full bg-white/5 border ${error && !password ? "border-red-500/40 shadow-[0_0_15px_rgba(239,68,68,0.1)]" : "border-white/10"} rounded-xl py-4 px-6 text-[10px] font-bold text-white placeholder:text-slate-600 focus:outline-none focus:border-cyan-500/50 uppercase tracking-widest transition-all`} />
+        <form onSubmit={handleSubmit} className="space-y-4 relative z-10" noValidate>
+          <input type="email" placeholder="EMAIL ADDRESS" value={email} onChange={e => setEmail(e.target.value)}
+            className={`w-full bg-white/5 border ${error && !email ? "border-red-500/40" : "border-white/10"} rounded-xl py-4 px-6 text-[10px] font-bold text-white placeholder:text-slate-600 focus:outline-none focus:border-cyan-500/50 uppercase tracking-widest transition-all`} />
+          <div className="space-y-1">
+            <input type="password" placeholder="PASSWORD" value={password} onChange={e => setPassword(e.target.value)}
+              className={`w-full bg-white/5 border ${error && !password ? "border-red-500/40" : "border-white/10"} rounded-xl py-4 px-6 text-[10px] font-bold text-white placeholder:text-slate-600 focus:outline-none focus:border-cyan-500/50 uppercase tracking-widest transition-all`} />
+            {/* ── FORGOT PASSWORD LINK ── */}
+            <div className="flex justify-end">
+              <Link href="/forgot-password"
+                className="text-[9px] font-black uppercase tracking-widest text-slate-600 hover:text-cyan-400 transition-colors">
+                Forgot password?
+              </Link>
+            </div>
+          </div>
           {error && <p className="text-[9px] font-black text-red-400 uppercase tracking-[0.2em] text-center animate-pulse">! {error}</p>}
-          <button type="submit" disabled={loading} className="w-full py-4 bg-white text-black rounded-xl font-black uppercase tracking-widest text-[10px] hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50">
-            {loading ? "Connecting..." : "Initiate Session"}
+          <button type="submit" disabled={busy}
+            className="w-full py-4 bg-white text-black rounded-xl font-black uppercase tracking-widest text-[10px] hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50">
+            {busy ? "Connecting..." : "Initiate Session"}
           </button>
         </form>
         <div className="space-y-4 relative z-10 text-center">
           <div className="text-[9px] font-bold text-slate-600 uppercase tracking-widest py-2 border-b border-white/5 mb-4">OR LOGIN VIA</div>
-          <button onClick={handleGoogleSignIn} className="w-full py-4 bg-white/5 border border-white/10 text-white rounded-xl font-black uppercase tracking-widest text-[10px] hover:bg-white/10 transition-all flex items-center justify-center gap-2">
+          <button onClick={signInWithGoogle}
+            className="w-full py-4 bg-white/5 border border-white/10 text-white rounded-xl font-black uppercase tracking-widest text-[10px] hover:bg-white/10 transition-all flex items-center justify-center gap-2">
             <LogIn size={14} /> Continue with Google
           </button>
         </div>
