@@ -1,27 +1,10 @@
-/**
- * app/layout.tsx
- *
- * Root layout — wraps the entire app in <AuthProvider>
- * so useAuth() works on every page.
- */
+// app/(auth)/layout.tsx
+// Simple passthrough — NO <html> or <body> tags here, those only go in app/layout.tsx
 
-import type { Metadata } from "next";
-import { AuthProvider } from "@/context/auth-context";
-
-
-export const metadata: Metadata = {
-  title: "COSMOS",
-  description: "AI-powered data analysis platform",
-};
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="en">
-      <body>
-        <AuthProvider>
-          {children}
-        </AuthProvider>
-      </body>
-    </html>
-  );
+export default function AuthLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return <>{children}</>;
 }

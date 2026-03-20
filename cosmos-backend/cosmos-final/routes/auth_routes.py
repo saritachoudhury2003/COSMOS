@@ -23,3 +23,13 @@ def logout():
 @require_auth
 def me(current_user):
     return AuthController.me(current_user)
+
+@auth_bp.route("/profile", methods=["PUT"])
+@require_auth
+def update_profile(current_user):
+    return AuthController.update_profile(current_user)
+
+@auth_bp.route("/change-password", methods=["POST"])
+@require_auth
+def change_password(current_user):
+    return AuthController.change_password(current_user)
